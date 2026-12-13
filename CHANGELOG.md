@@ -1,5 +1,9 @@
 # Jurnal de modificări
 
+## Nelansat (claude/improve-2026-12)
+
+- Căutare în conversații: toate cuvintele trebuie să apară (în titlu sau în mesaje, în orice ordine); textul normalizat al mesajelor este memorat (WeakMap), iar la liste de peste 30 de conversații redesenarea se face după o scurtă pauză de tastare; numărul de rezultate este anunțat cititoarelor de ecran (regiune aria-live). Text nou „convFound” în toate cele 8 limbi. Test nou: `tests/conv-search.test.mjs`.
+
 ## 2.3.5 — 2026-12-13
 
 - SEO: canonical către domeniul propriu, Open Graph/Twitter, JSON-LD WebApplication, robots.txt, sitemap.xml; PromptVault/TranslateHub/VoiceAtelier: hreflang și JSON-LD aliniate la domeniul real.

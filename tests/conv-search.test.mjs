@@ -1,0 +1,41 @@
+// Nexus — căutare în conversații: toate cuvintele (orice ordine, mesaje diferite), fără diacritice, stare anunțată (aria-live), debounce la liste mari, text tradus în 8 limbi.
+// Rulare: node tests/conv-search.test.mjs   (Playwright; rețea blocată)
+import {createRequire} from 'module';
+import path from 'node:path';
+import {fileURLToPath} from 'node:url';
+const require = createRequire(process.env.PW_ROOT || import.meta.url);
+const {chromium} = require('playwright');
+const URL_APP = 'file://' + path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'index.html');
+let pass = 0, fail = 0;
+const ok = (c, n, i) => { if (c) { pass++; console.log('  ok   ' + n); } else { fail++; console.log('  FAIL ' + n + (i === undefined ? '' : ' ' + JSON.stringify(i).slice(0, 400))); } };
+const browser = await chromium.launch({executablePath: process.env.CHROMIUM_PATH || undefined, args: ['--no-sandbox']});
+const ctx = await browser.newContext({viewport: {width: 1280, height: 800}, locale: 'en-US'});
+const net = [], errs = [];
+await ctx.route(/^https?:/, r => { net.push(r.request().url()); r.abort(); });
+const p = await ctx.newPage(); p.on('pageerror', e => errs.push(e.message));
+await p.addInitScript(() => {
+  if (localStorage.getItem('nexus:conversations')) return;
+  const mk = (i, title, msgs) => ({id: 'c' + i, title, provider: 'anthropic', personaId: 'general', createdAt: new Date(2026, 0, 1 + (i % 28)).toISOString(), updatedAt: new Date(2026, 0, 1 + (i % 28)).toISOString(), messages: msgs.map((c, k) => ({role: k % 2 ? 'assistant' : 'user', content: c, ts: Date.now()}))});
+  const L = [mk(1, 'Gradina', ['Plantez roșii și castraveți', 'Udă dimineața']), mk(2, 'Cod', ['Funcția sortează lista', 'Folosește quicksort'])];
+  for (let i = 3; i < 60; i++) L.push(mk(i, 'Altceva ' + i, ['text ' + i]));
+  localStorage.setItem('nexus:conversations', JSON.stringify(L));
+});
+await p.goto(URL_APP); await p.waitForSelector('#conv-search'); await p.waitForTimeout(500);
+const count = () => p.evaluate(() => document.querySelectorAll('#conv-list .conv-item').length);
+const st = () => p.evaluate(() => document.getElementById('conv-status').textContent);
+await p.fill('#conv-search', 'rosii'); await p.waitForTimeout(350);
+ok(await count() === 1, 'diacritice ignorate: «rosii» → roșii', await count());
+await p.fill('#conv-search', 'castraveti dimineata'); await p.waitForTimeout(350);
+ok(await count() === 1, 'cuvinte din mesaje diferite ale aceleiași conversații', await count());
+await p.fill('#conv-search', 'castraveti quicksort'); await p.waitForTimeout(350);
+ok(await count() === 0, 'cuvinte din conversații diferite nu se combină', await count());
+ok(/castraveti quicksort/.test(await st()), 'fără rezultate: anunțat în regiunea live', await st());
+await p.fill('#conv-search', 'sortează'); await p.waitForTimeout(350);
+ok(/^1 of 59 conversations$/.test(await st()), 'număr anunțat (EN): 1 of 59', await st());
+await p.fill('#conv-search', ''); await p.waitForTimeout(350);
+ok(await st() === '' && await count() === 59, 'căutare goală: toate conversațiile, stare goală');
+const src = (await import('node:fs')).readFileSync(URL_APP.replace('file://', ''), 'utf8');
+const n = (src.match(/"convFound": "[^"]*\{n\}[^"]*\{m\}[^"]*"/g) || []).length;
+ok(n === 8, 'i18n: convFound în 8 limbi', n);
+ok(errs.length === 0 && net.length === 0, '0 erori / 0 rețea', [errs, net]);
+await browser.close(); console.log(`\n${pass} reușite, ${fail} eșuate`); process.exit(fail ? 1 : 0);
