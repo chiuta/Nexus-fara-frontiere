@@ -48,13 +48,13 @@
     "BroadcastChannel"
   ],
   "storageKeys": [],
-  "sizeBytes": 944136,
-  "sha256": "1573f63db6e7e7a0d0694cdd0944951878d87a3eabe4e19566b1b4ce8799c181",
+  "sizeBytes": 946574,
+  "sha256": "3a8dc78b19e0bbafd4d9449808dbd66216feb3b96401f584ead37151828af9a0",
   "csp": {
     "present": true,
     "directives": {
       "default-src": "'none'",
-      "script-src": "sha256×10",
+      "script-src": "sha256×11",
       "style-src": "'unsafe-inline'",
       "img-src": "'self' data:",
       "connect-src": "https://api.anthropic.com https://api.openai.com https://generativelanguage.googleapis.com http://localhost:* http://127.0.0.1:* https://localhost:* https://127.0.0.1:*",
