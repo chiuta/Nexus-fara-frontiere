@@ -2,8 +2,8 @@
   "schema": 1,
   "slug": "nexus-fara-frontiere",
   "name": "Nexus fără frontiere — hub de agenți AI",
-  "version": "2.3.5",
-  "updated": "2026-12-13",
+  "version": "2.4.0",
+  "updated": "2026-12-26",
   "description": "Hub personal de chat AI într-un singur fișier HTML: te conectezi din browser la Anthropic, OpenAI, Google sau la un endpoint compatibil. Cheile rămân la tine.",
   "egress": [
     {
@@ -48,8 +48,8 @@
     "BroadcastChannel"
   ],
   "storageKeys": [],
-  "sizeBytes": 952889,
-  "sha256": "a75f18bc57c07194c582e9d3b3e1525b9052dd2b94cd1208f2dd9c8ae304fa79",
+  "sizeBytes": 953568,
+  "sha256": "bdd879880b664bebf84bdcf3b03e197defa6fdc80a413aa4d36f337e78e3a4eb",
   "csp": {
     "present": true,
     "directives": {
