@@ -1,5 +1,9 @@
 # Jurnal de modificări
 
+## 2.4.1 — 2026-12-26
+
+- Nucleul AI comun (fff-ai) nu mai folosește generatoare asincrone și `for await` (sintaxă ES2018), deci pagina se încadrează din nou în pragul de compatibilitate ES2017 (înainte, scriptul comun nu putea fi citit în browserele vechi, de ex. Chrome 55 sau Firefox 52). Răspunsul curge la fel, bucată cu bucată, iar anularea și erorile se tratează identic.
+
 ## 2.4.0 — 2026-12-26
 
 - Actualizare automată v2: bara „Este disponibilă o versiune nouă” apare în cele 8 limbi ale interfeței, versiunea nouă se caută la deschidere și la revenirea în filă, iar orice republicare a paginii (nu doar schimbarea numărului de versiune) e detectată; pagina se reîncarcă doar după „Actualizează”.
