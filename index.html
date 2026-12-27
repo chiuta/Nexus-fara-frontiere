@@ -8567,7 +8567,7 @@ dialog.fff-p2p .fff-p2p-warn{background:#3b2f0e;color:#ffe9b0;border-color:#d9a4
 <meta name="color-scheme" content="dark">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#0E1017">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Xfi2lWpNsue3ofcSa6nKIqNj6Ud5N0Nl6+HJdsYSgNY=' 'sha256-QrjB1MbPYLmnffTbp57xa6SwKTdVSUGUyaLDtOnyJ+k=' 'sha256-YOXtliafEo00eCEz5wBztZGe8AQywGmkcA1G7T2Ab2A=' 'sha256-MTZjqdVUjV1hsF+JhmCtgeDHYfAsTrG21UtziozQcuk=' 'sha256-GrFNDtuXvNGfa2WDZFu+BCEbybuWPBYgbuKXfjupyhA=' 'sha256-Re9c3ujnxbDH496WizxJ56n+PjwsHTfcS/SIWrUpYEM=' 'sha256-tWni3GSh+FAaeZYqQbfqugFldYoR2fOyW+lRMj4SRyk=' 'sha256-YO40Pa9U54kBXfBS8s7ySLVhwIuT7JC9cMSApha5DIk=' 'sha256-C1VascnU850DU1YKro1L8o6/eoPQ+xCng4R8ovqUHUg=' 'sha256-ApisqPWj7D2eoVW8bnlrFAFKY1C65FvsuEu6Mjbr2KY=' 'sha256-oYISwcu9ke0o6TuUMNjPJxQw8w6LC6/kQwqsZ5NKdh0='; style-src 'unsafe-inline'; img-src 'self' data:; connect-src https://api.anthropic.com https://api.openai.com https://generativelanguage.googleapis.com http://localhost:* http://127.0.0.1:* https://localhost:* https://127.0.0.1:*; base-uri 'none'; form-action 'none'; frame-src 'none'; object-src 'none'; worker-src 'self'; manifest-src 'self'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Xfi2lWpNsue3ofcSa6nKIqNj6Ud5N0Nl6+HJdsYSgNY=' 'sha256-QrjB1MbPYLmnffTbp57xa6SwKTdVSUGUyaLDtOnyJ+k=' 'sha256-YOXtliafEo00eCEz5wBztZGe8AQywGmkcA1G7T2Ab2A=' 'sha256-MTZjqdVUjV1hsF+JhmCtgeDHYfAsTrG21UtziozQcuk=' 'sha256-GrFNDtuXvNGfa2WDZFu+BCEbybuWPBYgbuKXfjupyhA=' 'sha256-Re9c3ujnxbDH496WizxJ56n+PjwsHTfcS/SIWrUpYEM=' 'sha256-tWni3GSh+FAaeZYqQbfqugFldYoR2fOyW+lRMj4SRyk=' 'sha256-YO40Pa9U54kBXfBS8s7ySLVhwIuT7JC9cMSApha5DIk=' 'sha256-C1VascnU850DU1YKro1L8o6/eoPQ+xCng4R8ovqUHUg=' 'sha256-u4U35wN0QlGeQXLSZZ5L+cMhI/tMoYDbtvh5a+Zowzo=' 'sha256-oYISwcu9ke0o6TuUMNjPJxQw8w6LC6/kQwqsZ5NKdh0='; style-src 'unsafe-inline'; img-src 'self' data:; connect-src https://api.anthropic.com https://api.openai.com https://generativelanguage.googleapis.com http://localhost:* http://127.0.0.1:* https://localhost:* https://127.0.0.1:*; base-uri 'none'; form-action 'none'; frame-src 'none'; object-src 'none'; worker-src 'self'; manifest-src 'self'; upgrade-insecure-requests">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230E1017'/%3E%3Cpath d='M16 6l8 10-8 10-8-10z' fill='%23E8A33D'/%3E%3C/svg%3E">
 <style>
 /* ============================================================
@@ -10761,10 +10761,10 @@ const BUILTIN_PERSONAS = [
 const KVault = new KV.Vault("nexus:aik-vault");
 const KVad = {
   collect(){ const m = {}; PROVIDER_ORDER.forEach(function(id){ const k = state.settings.providers[id].apiKey; if (k) m[id] = k; }); return m; },
-  clear(){ saveSettings(); },   /* seiful există deja: saveSettings scrie setările fără chei */
+  clear(){ saveSettings(); clearHistory(); },   /* seiful există deja: saveSettings scrie setările fără chei */
   restore(map){
     Object.keys(map).forEach(function(id){ if (state.settings.providers[id]) state.settings.providers[id].apiKey = map[id]; });
-    if (!Store.set("nexus:settings", settingsPayload(false))) throw new Error("localStorage");
+    if (!Store.set("nexus:apikeys", map) || !Store.set("nexus:settings", settingsPayload(true))) throw new Error("localStorage");
   },
   load(map){ Object.keys(map).forEach(function(id){ const p = state.settings.providers[id]; if (p && !p.apiKey) p.apiKey = map[id]; }); },
   drop(){ PROVIDER_ORDER.forEach(function(id){ state.settings.providers[id].apiKey = ""; }); },
@@ -10869,6 +10869,19 @@ function loadState(){
     const ml = savedSettings.modelLists && typeof savedSettings.modelLists === "object" ? savedSettings.modelLists : {};
     PROVIDER_ORDER.forEach(function(id){ const l = cleanModelList(ml[id]); if (l.length) state.settings.modelLists[id] = l; });
   }
+  /* cheile stau separat, în „nexus:apikeys” (exportul, istoricul și sincronizarea le tratează ca sensibile) */
+  const keys = Store.get("nexus:apikeys", null);
+  PROVIDER_ORDER.forEach(function(id){
+    const p = state.settings.providers[id];
+    if (!p.apiKey && keys && typeof keys[id] === "string") p.apiKey = keys[id].slice(0, 500);
+  });
+  /* migrare: versiunile vechi țineau cheile în nexus:settings */
+  const old = savedSettings && savedSettings.providers;
+  if (old && PROVIDER_ORDER.some(function(id){ return old[id] && old[id].apiKey; })){ saveSettings(); clearHistory(); }
+}
+function clearHistory(){
+  const H = window.FFF && FFF.history;
+  return (H && H.clear ? H.clear() : Promise.resolve()).catch(function(e){ console.warn("Istoric: golire eșuată", e); });
 }
 function saveConversations(){ Store.set("nexus:conversations", state.conversations); }
 function settingsPayload(strip){
@@ -10882,10 +10895,13 @@ function saveSettings(){
       const m = {}; PROVIDER_ORDER.forEach(function(id){ const k = state.settings.providers[id].apiKey; if (k) m[id] = k; });
       KVault.data = m; KVault.save().catch(function(e){ console.warn("Seif: salvare eșuată", e); });
     }
+    try { localStorage.removeItem("nexus:apikeys"); } catch(e){ /* stocare indisponibilă */ }
     Store.set("nexus:settings", settingsPayload(true));
     return;
   }
-  Store.set("nexus:settings", settingsPayload(false));
+  const keys = {}; PROVIDER_ORDER.forEach(function(id){ const k = state.settings.providers[id].apiKey; if (k) keys[id] = k; });
+  Store.set("nexus:apikeys", keys);
+  Store.set("nexus:settings", settingsPayload(true));
 }
 function saveCurrentConvId(){ Store.set("nexus:currentConvId", state.currentConvId); }
 function modelListFor(providerId){
@@ -11555,6 +11571,7 @@ $("#settings-body").addEventListener("click", function(e){
     state.settings.providers[id].apiKey = "";
     delete state.settings.connTest[id];
     saveSettings();
+    clearHistory();
     renderSettings(); renderPatchPanel();
     toast(tx("keyDeleted", {p: PROVIDER_META[id].label}), "success");
     return;
@@ -11581,8 +11598,8 @@ $("#settings-body").addEventListener("click", function(e){
     askConfirm(tx("wipeConfirm"), true).then(function(ok){
       if (!ok) return;
       if (activeAbortController) activeAbortController.abort();
-      Store.wipe();
-      location.reload();
+      if (window.FFF && FFF.history && FFF.history.auto) FFF.history.auto(false);
+      clearHistory().then(function(){ Store.wipe(); location.reload(); });
     });
     return;
   }
@@ -12054,6 +12071,38 @@ function setLang(code, persist){
 $("#lang-select").innerHTML = LANGS.map(function(l){ return '<option value="' + l[0] + '">' + l[1] + '</option>'; }).join("");
 $("#lang-select").addEventListener("change", function(){ setLang(this.value, true); });
 
+/* altă filă a scris datele: le recitim, ca să nu le suprascriem cu o copie veche */
+window.addEventListener("storage", function(e){
+  if (e.key === "nexus:settings" && e.newValue === null){ if (activeAbortController) activeAbortController.abort(); location.reload(); return; }
+  if (e.key === "nexus:settings" || e.key === "nexus:apikeys"){
+    const mem = KVault.exists() ? KVad.collect() : {};
+    PROVIDER_ORDER.forEach(function(id){ state.settings.providers[id].apiKey = ""; });
+    const had = state.settings.personas, saved = Store.get("nexus:settings", null);
+    if (!saved) state.settings.personas = had;
+    const keys = Store.get("nexus:apikeys", null) || mem;
+    if (saved && saved.providers){
+      PROVIDER_ORDER.forEach(function(id){
+        const src = saved.providers[id] || {}, p = state.settings.providers[id];
+        ["defaultModel", "baseUrl", "label"].forEach(function(f){ if (typeof src[f] === "string" && (f in p)) p[f] = src[f].slice(0, 500); });
+      });
+      state.settings.personas = Array.isArray(saved.personas) ? saved.personas.map(cleanPersona).filter(Boolean) : [];
+      PROVIDER_ORDER.forEach(function(id){ const l = cleanModelList((saved.modelLists || {})[id]); if (l.length) state.settings.modelLists[id] = l; });
+    }
+    PROVIDER_ORDER.forEach(function(id){ if (typeof keys[id] === "string") state.settings.providers[id].apiKey = keys[id]; });
+    renderPatchPanel(); renderTopbar();
+  } else if (e.key === "nexus:conversations"){
+    const raw = Store.get("nexus:conversations", []), have = {};
+    state.conversations.forEach(function(c){ have[c.id] = c; });
+    state.conversations = (Array.isArray(raw) ? raw.slice(0, 1000).map(cleanConversation).filter(Boolean) : []).map(function(c){
+      const cur = have[c.id];
+      if (!cur) return c;
+      if (cur.messages.some(function(m){ return m.pending; })) return cur; /* răspuns în curs în fila aceasta */
+      return Object.assign(cur, c);
+    });
+    if (!getCurrentConversation()) state.currentConvId = state.conversations.length ? state.conversations[0].id : null;
+    renderConversationList(); renderTopbar(); renderMessages();
+  }
+});
 function init(){
   LANG = detectLang();
   applyStaticI18n();
